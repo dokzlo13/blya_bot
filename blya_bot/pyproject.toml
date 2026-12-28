@@ -7,10 +7,10 @@ requires-python = ">=3.13"
 
 dependencies = [
     "emoji>=2.0.0",
-    "aiohttp>=3.10.5",
+    "aiohttp>=3.14.4",
     "ahocorapy>=1.6.1",
     "structlog>=24.4.0",
-    "aiogram>=3.13.1",
+    "aiogram>=3.34.0",
     "ahocorasick-rs>=0.22.0",
     "aiosqlite>=0.20.0",
     "msgpack>=1.1.2",

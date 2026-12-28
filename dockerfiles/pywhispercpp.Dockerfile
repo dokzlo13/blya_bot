@@ -34,14 +34,11 @@ WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 RUN apt-get update && apt-get install --no-install-recommends --yes \
-    wget \
     ffmpeg \
     tini \
     # Required for git-based python packages installations (whisper)
     git \
     && rm -rf /var/lib/apt/lists/*
-
-RUN wget -P /usr/local/share/ca-certificates/cacert.org http://www.cacert.org/certs/root.crt http://www.cacert.org/certs/class3.crt && update-ca-certificates
 
 # Copy blya_bot package and install
 COPY blya_bot/ /app/blya_bot/

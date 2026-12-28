@@ -30,10 +30,10 @@ class FastWhisperSpeechRecognizer(BaseSpeechRecognizer):
         model = WhisperModel(
             model_size_or_path=options["model"],
             device=options.get("device", "auto"),
-            compute_type=options.get("compute_type", None),
+            compute_type=options.get("compute_type", "default"),
         )
         logger.info("Whisper model loaded")
-        return cls(model, lang=options.get("language", None))
+        return cls(model, lang=options.get("language"), beam_size=options.get("beam_size", 5))
 
     async def recognize(self, file: TempFile) -> str:
         segments, info = self.model.transcribe(

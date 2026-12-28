@@ -18,11 +18,11 @@ except ImportError:
     raise
 
 
-async def convert_audio_async(input_buf: io.IOBase) -> io.BytesIO:
+async def convert_audio_async(path: str) -> io.BytesIO:
     """Convert audio to mono 16-bit WAV format using ffmpeg.
 
     Args:
-        input_buf: Input audio buffer in any format supported by ffmpeg.
+        path: Seekable temporary file, including MP4 files with metadata at the end.
 
     Returns:
         BytesIO buffer containing WAV audio data.
@@ -32,19 +32,20 @@ async def convert_audio_async(input_buf: io.IOBase) -> io.BytesIO:
     """
     proc = await asyncio.create_subprocess_exec(
         "ffmpeg",
-        "-i", "pipe:0",        # Read from stdin
+        "-nostdin",
+        "-protocol_whitelist", "file",
+        "-i", path,
+        "-map", "0:a:0",
         "-ac", "1",            # Mono channel
         "-ar", "16000",        # 16kHz sample rate (standard for speech recognition)
         "-sample_fmt", "s16",  # 16-bit signed
         "-f", "wav",           # Output format
         "pipe:1",              # Write to stdout
-        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
 
-    input_buf.seek(0)
-    stdout, stderr = await proc.communicate(input_buf.read())
+    stdout, stderr = await proc.communicate()
 
     if proc.returncode != 0:
         error_msg = stderr.decode() if stderr else "Unknown error"
@@ -91,6 +92,6 @@ class VoskSpeechRecognizer(BaseSpeechRecognizer):
         del wf
 
     async def recognize(self, file: TempFile) -> str:
-        wav_buf = await convert_audio_async(file.file)  # type: ignore
+        wav_buf = await convert_audio_async(file.name)
         parts = [part async for part in async_wrap_iter(self._recognize(wav_buf))]
         return "".join(parts)

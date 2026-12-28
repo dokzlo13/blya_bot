@@ -24,6 +24,11 @@ class TelegramViews:
         self.bot = bot
         self.service = service_settings
 
+    def _skip_forward(self, message: types.Message) -> bool:
+        return self.service.ignore_forwarded and (
+            message.forward_origin is not None or message.forward_from is not None
+        )
+
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
     async def handle_voice_reply(self, message: types.Message):
@@ -31,11 +36,7 @@ class TelegramViews:
             return
 
         message = message.reply_to_message
-        if message.voice is None:
-            return
-
-        if message.forward_from is not None and self.service.ignore_forwarded:
-            logger.info("Forwarded audio skipped", message_id=message.message_id, chat_id=message.chat.id)
+        if message.voice is None or self._skip_forward(message):
             return
 
         if message.voice.duration > self.service.my_nerves_limit:
@@ -50,7 +51,7 @@ class TelegramViews:
             return
 
         message = message.reply_to_message
-        if message.video_note is None:
+        if message.video_note is None or self._skip_forward(message):
             return
 
         with structlog.contextvars.bound_contextvars(message_id=message.message_id, chat_id=message.chat.id):
@@ -60,11 +61,7 @@ class TelegramViews:
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
     async def handle_voice(self, message: types.Message):
-        if message.voice is None:
-            return
-
-        if message.forward_from is not None and self.service.ignore_forwarded:
-            logger.info("Forwarded audio skipped", message_id=message.message_id, chat_id=message.chat.id)
+        if message.voice is None or self._skip_forward(message):
             return
 
         if message.voice.duration > self.service.my_nerves_limit:
@@ -75,7 +72,7 @@ class TelegramViews:
             return await self.answer_summary(message, data)
 
     async def handle_video_note(self, message: types.Message):
-        if message.video_note is None:
+        if message.video_note is None or self._skip_forward(message):
             return
 
         with structlog.contextvars.bound_contextvars(message_id=message.message_id, chat_id=message.chat.id):

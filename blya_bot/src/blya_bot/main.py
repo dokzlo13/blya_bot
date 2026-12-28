@@ -98,14 +98,19 @@ async def run_telegram_polling(
     bot: Bot,
     dispatcher: Dispatcher,
     stop_event: asyncio.Event,
+    max_concurrent_updates: int,
 ) -> None:
-    """Run telegram polling until stop_event is set."""
-    # Start polling in a separate task so we can stop it gracefully
+    """Stop receiving updates first, then let active handlers finish their replies."""
     polling_task = asyncio.create_task(
-        dispatcher.start_polling(bot, handle_signals=False),
+        dispatcher.start_polling(
+            bot,
+            handle_signals=False,
+            tasks_concurrency_limit=max_concurrent_updates,
+            # Leave time to close the HTTP session and SQLite after draining handlers.
+            tasks_shutdown_timeout=GRACEFUL_SHUTDOWN_TIMEOUT - 2,
+        ),
         name="telegram_polling_inner",
     )
-
     # A failed Telegram startup must not leave the health server running on its own.
     polling_task.add_done_callback(lambda _: stop_event.set())
     await stop_event.wait()
@@ -114,10 +119,7 @@ async def run_telegram_polling(
         logger.info("Stopping telegram polling...")
         await dispatcher.stop_polling()
 
-    # Wait for the polling task to complete
-    with suppress(asyncio.CancelledError):
-        await polling_task
-
+    await polling_task
     logger.info("Telegram polling stopped")
 
 
@@ -200,17 +202,37 @@ async def _main(stop_event: asyncio.Event) -> None:
     recognizer = load_recognition_core(settings)
     counter = load_word_counter(settings)
     cache = await make_cache(settings)
-    await cache.setup()
-    bot_core = BotCore(recognizer, counter, cache=cache)
-    logger.info("Bot core assembled")
+    try:
+        await cache.setup()
+        bot_core = BotCore(recognizer, counter, cache=cache)
+        bot, dispatcher = build_bot(
+            settings.telegram.bot_token,
+            bot_core,
+            transcribe_command=settings.telegram.transcribe_command,
+            service_settings=settings.service,
+        )
+        await _serve(settings, bot, dispatcher, cache, stop_event)
+    finally:
+        await cache.teardown()
 
-    # Task registry
+    logger.info("Bye!")
+
+
+async def _serve(
+    settings: Settings,
+    bot: Bot,
+    dispatcher: Dispatcher,
+    cache: BaseTranscriptionCache,
+    stop_event: asyncio.Event,
+) -> None:
+    # Restore our log settings after aiogram initializes its own logging.
+    configure_logging(log_level=settings.service.log_level, console_colors=settings.service.log_colors)
     tasks: set[asyncio.Task] = set()
 
     # Start health check server
     health_task = asyncio.create_task(
         run_health_check_server(
-            lambda: True,  # TODO: Implement actual health check
+            lambda: not stop_event.is_set(),
             settings.health_check.host,
             settings.health_check.port,
             settings.health_check.path,
@@ -232,19 +254,9 @@ async def _main(stop_event: asyncio.Event) -> None:
     logger.info("Starting bot...")
     logger.info("Transcribe command", transcribe_command=settings.telegram.transcribe_command)
 
-    bot, dispatcher = build_bot(
-        settings.telegram.bot_token,
-        bot_core,
-        transcribe_command=settings.telegram.transcribe_command,
-        service_settings=settings.service,
-    )
-
-    # FIXME: aiogram configures logging and overrides our setting, so here we hack it by setting config again.
-    configure_logging(log_level=settings.service.log_level, console_colors=settings.service.log_colors)
-
     # Start telegram polling task (wraps dispatcher with graceful stop)
     polling_task = asyncio.create_task(
-        run_telegram_polling(bot, dispatcher, stop_event),
+        run_telegram_polling(bot, dispatcher, stop_event, settings.telegram.max_concurrent_updates),
         name="telegram_polling",
     )
     tasks.add(polling_task)
@@ -254,17 +266,9 @@ async def _main(stop_event: asyncio.Event) -> None:
     # Wait for shutdown
     await wait_tasks_shutdown(tasks, stop_event)
 
-    # Cleanup resources
-    try:
-        await cache.teardown()
-    except Exception:
-        logger.exception("Error during cache teardown")
-
-    # Propagate a failed poller after the other tasks and SQLite have shut down.
+    # Report a failed poller to the process supervisor after stopping the other tasks.
     if not polling_task.cancelled():
         polling_task.result()
-
-    logger.info("Bye!")
 
 
 def main() -> None:

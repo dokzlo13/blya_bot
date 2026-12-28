@@ -4,19 +4,16 @@ spec:
   workers:
   - dockerfile_path: Dockerfile
     envs:
-    - key: TELEGRAM_BOT_TOKEN
+    - key: TELEGRAM__BOT_TOKEN
       value: "telegram-token"
       type: SECRET
-    - key: HEALTH_CHECK_PORT
+    - key: HEALTH_CHECK__PORT
       scope: RUN_TIME
       value: "8080"
-    - key: HEALTH_CHECK_PATH
+    - key: HEALTH_CHECK__PATH
       scope: RUN_TIME
       value: /health/live
-    - key: HEALTH_CHECK_PORT
-      scope: RUN_TIME
-      value: "8080"
-    - key: CACHE_ENGINE
+    - key: CACHE__ENGINE
       scope: RUN_TIME
       value: memory
     github:

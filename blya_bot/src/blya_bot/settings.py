@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, PositiveInt, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,7 @@ class TelegramSettings(BaseModel):
 
     bot_token: str
     transcribe_command: str = "/t"
+    max_concurrent_updates: PositiveInt = 2
     use_webhook: bool = False
     webhook_url: str | None = None
     webhook_path: str = "/webhook"
@@ -108,6 +109,7 @@ class Settings(BaseSettings):
         env_nested_delimiter="__",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
 

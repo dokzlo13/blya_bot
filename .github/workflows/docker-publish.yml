@@ -61,6 +61,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/blya-bot-${{ matrix.image }}
+          labels: ${{ matrix.image == 'tinyasr' && 'org.opencontainers.image.licenses=MIT AND GPL-3.0-or-later' || '' }}
           flavor: latest=${{ github.event_name == 'release' && !github.event.release.prerelease }}
           tags: type=raw,value=${{ github.event.release.tag_name || inputs.tag }}
 

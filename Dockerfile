@@ -43,9 +43,6 @@ RUN apt-get update && apt-get install --no-install-recommends --yes \
     tini \
     && rm -rf /var/lib/apt/lists/*
 
-# Forcing certificates
-RUN wget -P /usr/local/share/ca-certificates/cacert.org http://www.cacert.org/certs/root.crt http://www.cacert.org/certs/class3.crt && update-ca-certificates
-
 RUN wget -O /app/models/vosk-model.zip ${MODEL_URL} \
     && unzip /app/models/vosk-model.zip -d /app/models/ \
     && rm /app/models/vosk-model.zip \
