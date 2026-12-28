@@ -42,7 +42,7 @@ class ServiceSettings(BaseModel):
 class RecognitionSettings(BaseModel):
     """Speech recognition settings."""
 
-    engine: Literal["vosk", "pywhispercpp", "faster-whisper"]
+    engine: Literal["vosk", "pywhispercpp", "faster-whisper", "tinyasr"]
     engine_options: dict[str, Any] = {}
 
     @field_validator("engine", mode="before")
@@ -54,8 +54,8 @@ class RecognitionSettings(BaseModel):
     @model_validator(mode="after")
     def validate_engine_options(self) -> "RecognitionSettings":
         """Validate engine-specific options."""
-        if self.engine == "vosk" and self.engine_options.get("model_path") is None:
-            raise ValueError("recognition.engine_options must contain 'model_path' for vosk engine")
+        if self.engine in ("vosk", "tinyasr") and not self.engine_options.get("model_path"):
+            raise ValueError(f"recognition.engine_options must contain 'model_path' for {self.engine} engine")
         if self.engine in ("pywhispercpp", "faster-whisper") and self.engine_options.get("model") is None:
             raise ValueError(f"recognition.engine_options must contain 'model' for {self.engine}")
         return self

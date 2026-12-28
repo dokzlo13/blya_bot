@@ -83,8 +83,9 @@ class SqliteTranscriptionCache(BaseTranscriptionCache):
 
     async def store(self, file_unique_id: str, transcription_data: TranscriptionData):
         async with self.conn.cursor() as cursor:
-            # Store the new transcription data
+            # A second request for the same note can miss the cache while the first is running.
             await cursor.execute(
-                "INSERT INTO transcription_cache VALUES (?, ?, ?, ?)", self._data_as_params(transcription_data)
+                "INSERT INTO transcription_cache VALUES (?, ?, ?, ?) ON CONFLICT(file_unique_id) DO NOTHING",
+                self._data_as_params(transcription_data),
             )
         await self.conn.commit()

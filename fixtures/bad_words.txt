@@ -1,8 +1,10 @@
 # Grammar:
 # #... - Comment
-# !<word> - to disable morphing for this word. This token is global, and can be placed in any part of word.
-#   Expansions will also contain this token, and morphing will be disabled for variants too
-# ~<word> - excludes word from dictionary. Applied after variants generation and morphing. Must be placed at word start.
+# Flags apply to the entire line, including all variants.
+# ^<word> - skip morphological expansion
+# ~<word> - allow substring matches instead of matching whole words
+# !<word> - remove matching entries after expansion and optional morphing
+# !^<word> - exclude only the written variants (including е/ё and и/й substitutions)
 # [...|...] - expand to word with extra variants (suffixes, prefixes). 
 #   This will also include word without this elements, like: he[llo|ll] -> he, hello, hell
 #   Can be used with single variant only, like: bad[ass] -> bad, badass
@@ -16,7 +18,9 @@
 
 
 # Whore-based
-~бля{д|т}ь
+бля{д|т}ь
+^блядин{а|ы|у|е|ой}
+^блядск{ий|ая|ое|ие}
 бля{д|т}ство
 [вы]блядок
 шлюха
@@ -26,10 +30,14 @@
 
 
 # Dick-based
-~хуй
 [на|по]хер
 хер[ня|овина|овыи]
 [на|по]ху{ю|й}
+^похуи{зм|ст[ка|ы]}
+^{ни|не|до}хуя
+^хуйл{о|а|у|е|ом}
+^[ни]ху{е|ё}в{о|ый|ая|ое|ые}
+^{а|о}хуенно
 хуи{ня|овина|овыи}
 хуе{вина|овыи|ая}
 [от]хуя[чить|чивать|ченныи]
@@ -47,6 +55,8 @@
 
 # Vagina-based
 пизд[абол|ло|юль]
+^п{е|и}зд{ец|ца|цу|цом|це}
+^пизд{ёж|ато|атый}
 п{е|и}здос
 п{е|и}зд{е|и}ть
 пизд{а|о}{братия|лиз|рвань}
@@ -78,10 +88,14 @@
 
 # Fuck-based
 еб{ок|ать|анина|ут|ля|арь|ырь|анат|анутыи|ливыи|ун|ануться}
-еб{[a]ло}
+ебло
+^ебал{о|а|у|е|ом}
 еб{учка|альник}
 ебыч
 {с|съ}еб[ать|ут|аться]
+^съебись
+^[за]еб{аться|ись|ал{ся|ась|ось|ись}}
+^{по|на|про}еб{ать|ал[а|и|о]}
 {за|у|раз|разъ|до}еб[ок|ать]
 [у|об|объ|под|до]еб{ок|ка|ан}
 ебан{а|у}шка
@@ -96,8 +110,7 @@
 ебнутыи
 ебнуться
 ебануться
-конченныи
-!конча
+^конченн{ый|ая|ое|ые|ого|ой|ых|ым|ыми|ом|ую|ому}
 долбоеб
 
 
@@ -122,7 +135,7 @@
 
 # Pee-based
 ^[на|по]с{ц|с}ать
-с{ц|c}ыкун
+с{ц|с}ыкун
 
 
 # Puke-based
@@ -155,8 +168,11 @@
 
 
 # Excludes
-# !себ
-# !блеи
-# !ести
-# !себя
+!^конча
+!^себ[я]
+!^блей
+!^ести
+!^мужу
+!^пяди
+!^сири
 

@@ -31,7 +31,9 @@ def generate_dictionary(path: Path, *, morphing: bool = True) -> list[DictEntry]
     else:
         logger.info("Morphing disabled, skipping...")
 
-    return dictionary
+    # A form can be produced by several rules. Exclusions override all of them.
+    excluded = {entry.word for entry in dictionary if entry.flags.exclude}
+    return [entry for entry in dictionary if entry.word not in excluded]
 
 
 def save_dictionary(

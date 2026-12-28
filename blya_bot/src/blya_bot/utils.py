@@ -1,4 +1,5 @@
 from collections import defaultdict, namedtuple
+from html import escape
 from typing import Generator, Optional, Tuple
 
 Split = namedtuple("Split", "pos, sep")
@@ -25,14 +26,14 @@ def highlight_text(
 
     for (start, end), word in markup:
         # Add text from previous end to the current start
-        highlighted_text += text[prev_end:start]
+        highlighted_text += escape(text[prev_end:start], quote=False)
         # Add highlighted word
-        highlighted_text += highlight[0] + word.upper() + highlight[1]
+        highlighted_text += highlight[0] + escape(word.upper(), quote=False) + highlight[1]
         # Move the prev_end to the current end
         prev_end = end
 
     # Add any remaining text after the last markup
-    highlighted_text += text[prev_end:]
+    highlighted_text += escape(text[prev_end:], quote=False)
 
     return highlighted_text
 

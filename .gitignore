@@ -125,7 +125,8 @@ dmypy.json
 
 
 # Other
-./models/
+/models/*
+!/models/.keep
 
 # Random files may be placed in thos folder
 /trash

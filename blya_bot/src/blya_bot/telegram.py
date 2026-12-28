@@ -1,4 +1,5 @@
 import tempfile
+from html import escape
 from typing import Awaitable, Callable
 
 import emoji  # type: ignore
@@ -14,6 +15,7 @@ from .utils import highlight_text, split_in_chunks
 from .word_count.utils import count_words_total
 
 logger = structlog.getLogger(__name__)
+NO_SPEECH = "Не удалось распознать речь."
 
 
 class TelegramViews:
@@ -93,6 +95,9 @@ class TelegramViews:
             return await self.core.transcribe_and_summarize(file_unique_id, temp_audio_file)
 
     async def answer_summary(self, message: types.Message, data: TranscriptionData):
+        if not data.transcription.strip():
+            return await message.reply(NO_SPEECH)
+
         # Overall stats
         bad_words_total = sum(data.summary.counter.values())
         if bad_words_total == 0:
@@ -116,10 +121,13 @@ class TelegramViews:
         return await message.reply(emoji.emojize(response_text), parse_mode=ParseMode.HTML)
 
     async def answer_transcription(self, message: types.Message, data: TranscriptionData):
+        if not data.transcription.strip():
+            return await message.reply(NO_SPEECH)
+
         if len(data.summary.markup):
             highlighted = emoji.emojize(highlight_text(data.transcription, data.summary.markup))
         else:
-            highlighted = data.transcription
+            highlighted = escape(data.transcription, quote=False)
         for msg_part in split_in_chunks(highlighted, 4096, ["\n\n", "\n", " "]):
             await message.reply(msg_part, parse_mode=ParseMode.HTML)
 

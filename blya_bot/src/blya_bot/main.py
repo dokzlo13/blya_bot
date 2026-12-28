@@ -106,12 +106,13 @@ async def run_telegram_polling(
         name="telegram_polling_inner",
     )
 
-    # Wait for stop event
+    # A failed Telegram startup must not leave the health server running on its own.
+    polling_task.add_done_callback(lambda _: stop_event.set())
     await stop_event.wait()
 
-    # Stop polling gracefully
-    logger.info("Stopping telegram polling...")
-    await dispatcher.stop_polling()
+    if not polling_task.done():
+        logger.info("Stopping telegram polling...")
+        await dispatcher.stop_polling()
 
     # Wait for the polling task to complete
     with suppress(asyncio.CancelledError):
@@ -196,9 +197,11 @@ async def _main(stop_event: asyncio.Event) -> None:
     logger.info("Logging configured", log_level=settings.service.log_level, console_colors=settings.service.log_colors)
 
     logger.info("Creating bot core...")
+    recognizer = load_recognition_core(settings)
+    counter = load_word_counter(settings)
     cache = await make_cache(settings)
     await cache.setup()
-    bot_core = BotCore(load_recognition_core(settings), load_word_counter(settings), cache=cache)
+    bot_core = BotCore(recognizer, counter, cache=cache)
     logger.info("Bot core assembled")
 
     # Task registry
@@ -227,8 +230,6 @@ async def _main(stop_event: asyncio.Event) -> None:
         logger.info("Periodic cache cleanup routine started", interval_seconds=settings.cache.periodic_cleanup)
 
     logger.info("Starting bot...")
-    token = settings.telegram.bot_token
-    logger.info("Using bot token", token=f"{token[:5]}...{token[-5:]}")
     logger.info("Transcribe command", transcribe_command=settings.telegram.transcribe_command)
 
     bot, dispatcher = build_bot(
@@ -258,6 +259,10 @@ async def _main(stop_event: asyncio.Event) -> None:
         await cache.teardown()
     except Exception:
         logger.exception("Error during cache teardown")
+
+    # Propagate a failed poller after the other tasks and SQLite have shut down.
+    if not polling_task.cancelled():
+        polling_task.result()
 
     logger.info("Bye!")
 

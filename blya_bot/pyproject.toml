@@ -1,6 +1,6 @@
 [project]
 name = "blya_bot"
-version = "0.2.0"
+version = "0.3.0"
 description = ""
 authors = [{ name = "Alexey Zakharov", email = "dokzlo13@gmail.com" }]
 requires-python = ">=3.13"
@@ -19,6 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+tinyasr = ["av>=18.1.1,<19", "numpy>=2.0"]
 pywhispercpp = ["pywhispercpp>=1.2.0"]
 faster-whisper = ["faster-whisper>=1.0.3"]
 vosk = ["vosk>=0.3.43"]
