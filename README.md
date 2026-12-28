@@ -21,13 +21,28 @@ highlighted.
 
 And yes, “бля” counts even if you only use it as punctuation.
 
-Speech recognition runs locally. The bot uses Telegram long polling to receive
-messages, download media and send replies.
+The bundled dictionary and replies are in Russian. For another language,
+choose a matching speech model and build a [custom dictionary](#dictionary-rules)
+with `--no-morphing`.
+
+## How it works
+
+At build time, [dictgen](dictgen/) expands the [word list](fixtures/bad_words.txt)
+into Russian word forms and packs them into a dictionary. On startup,
+[the bot](blya_bot/) loads that dictionary and one speech recognizer.
+
+1. The bot receives a voice or video note through Telegram long polling and
+   downloads it to a temporary file.
+2. It looks up the note in the optional cache. On a miss, the selected engine
+   transcribes the audio locally and an Aho–Corasick matcher finds the swear words.
+3. The bot caches the text and matches if caching is enabled. It replies with
+   the counts, or with the highlighted transcript when you request `/t`.
 
 ## Run with Docker
 
-Create a bot with [BotFather](https://t.me/BotFather). Set `TELEGRAM__BOT_TOKEN`
-in your shell or secret manager, then start one container for that token.
+Create a bot with [BotFather](https://t.me/BotFather). Export `TELEGRAM__BOT_TOKEN`
+in your shell or inject it through a secret manager, then start one container
+for that token.
 
 ```bash
 docker run --rm --name blya-bot \
@@ -60,9 +75,10 @@ uv run --project dictgen --locked -m dictgen \
   -i fixtures/bad_words.txt -o fixtures/dict.bb --morphing
 ```
 
-Set `TELEGRAM__BOT_TOKEN` in the environment or a private `.env` in the repository
-root. Add one of the engine configurations below to that file. The `uv run` command
-for each engine installs its dependencies and starts the bot.
+Copy [blya_bot/.env.example](blya_bot/.env.example) to a private `.env` in the
+repository root. Set `TELEGRAM__BOT_TOKEN` and uncomment exactly one engine
+pair. You can also supply these settings through the environment. The `uv run`
+command for each engine installs its dependencies and starts the bot.
 
 Use **two underscores** between the settings group and field name.
 `RECOGNITION__ENGINE_OPTIONS` takes one JSON object. If you override it in a
@@ -127,7 +143,8 @@ docker run --rm --env TELEGRAM__BOT_TOKEN blya_bot:tinyasr
 ### Faster Whisper
 
 **Model.** [Faster Whisper](https://github.com/SYSTRAN/faster-whisper) downloads a
-named model on first use. You can also use a local CTranslate2 model directory.
+named model on first use, usually to `~/.cache/huggingface/hub`. You can also use
+a local CTranslate2 model directory.
 
 **Configuration.** Set `model`. The example selects Russian, CPU int8 inference
 and a beam width of five. These match the CPU image defaults.
@@ -197,8 +214,9 @@ docker build -f dockerfiles/vosk.Dockerfile -t blya_bot:vosk .
 docker run --rm --env TELEGRAM__BOT_TOKEN blya_bot:vosk
 ```
 
-Use the `MODEL_URL` build argument to choose a different ZIP archive. The image
-selects the extracted model path at startup. The root Dockerfile also builds Vosk.
+To change the Docker model, build with `--build-arg MODEL_URL=<zip-url>`.
+The Vosk startup script sets `RECOGNITION__ENGINE_OPTIONS` to the extracted
+model path, overriding a runtime value. The root Dockerfile also builds Vosk.
 
 ### pywhispercpp
 
@@ -262,7 +280,9 @@ counts by Telegram file identity. Use a fresh recording when checking a model or
 dictionary change because earlier recordings can return cached results.
 
 For SQLite, choose a writable location. Mount persistent storage at `/data` when
-using this example in Docker. Omit `ttl` to keep SQLite entries indefinitely.
+using this example in Docker. Set both `ttl` and `CACHE__PERIODIC_CLEANUP` to
+expire entries. An entry can still be reused until the next cleanup runs.
+Omit `ttl` to keep SQLite entries indefinitely.
 
 ```dotenv
 CACHE__ENGINE=sqlite
@@ -292,17 +312,21 @@ apply to the whole rule and its variants.
 | `~` | Allow matches inside words |
 | `!` | Remove the generated forms from all rules after expansion |
 
-For example, `бля{д|т}ь` accepts both spellings as whole words. Use `!^себя`
+For example, `[вы]блядок` expands to `блядок` and `выблядок`.
+`бля{д|т}ь` accepts both spellings as whole words. Use `!^себя`
 to exclude a specific form without inferring other inflections. Character
 variants for `е/ё` and `и/й` still apply.
 
-For a custom dictionary without Russian morphology, run the following command.
-The default compression is Zstandard. Use `-c none` for an uncompressed file.
+Morphology and Zstandard compression are enabled by default. Use `-c none` for
+an uncompressed file. To build a custom dictionary without Russian morphology,
+run the following command.
 
 ```bash
 uv run --project dictgen --locked -m dictgen \
   -i my_words.txt -o fixtures/dict.bb --no-morphing
 ```
+
+Run `uv run --project dictgen --locked -m dictgen --help` for all compiler options.
 
 ## Licenses
 
