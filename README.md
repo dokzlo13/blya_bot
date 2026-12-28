@@ -67,6 +67,8 @@ for each engine installs its dependencies and starts the bot.
 Use **two underscores** between the settings group and field name.
 `RECOGNITION__ENGINE_OPTIONS` takes one JSON object. If you override it in a
 container, include all required fields and use paths inside that container.
+The tables show what happens when you omit a field. Each Docker image supplies
+its own options, which can differ from these defaults.
 
 ## Speech recognition engines
 
@@ -89,15 +91,16 @@ RECOGNITION__ENGINE=tinyasr
 RECOGNITION__ENGINE_OPTIONS='{"model_path":"./models/tinyasr","language":"ru"}'
 ```
 
-| Optional field | Effect when set |
-|---|---|
-| `threads` | CPU threads used by the shared model |
-| `beam_size` | Search width for the first pass |
-| `retry_beam_size` | Second search width used once if the first transcript is empty |
-| `hints` | Short space-separated vocabulary supplied to both passes |
-| `hint_score` | Positive weight for the vocabulary hints |
+| Field | Required | Default | Purpose |
+|---|---|---|---|
+| `model_path` | Yes | — | Directory containing the native library and both model files |
+| `language` | Yes | — | One of `ru`, `en` or `uk` |
+| `threads` | No | `1` | CPU threads used by the shared model |
+| `beam_size` | No | `4` | Search width for the first pass |
+| `retry_beam_size` | No | Disabled | Retry once at a different width if the first transcript is empty |
+| `hints` | No | Empty | Short space-separated vocabulary supplied to both passes |
+| `hint_score` | No | `1.3` | Positive weight applied when hints are supplied |
 
-Without these fields TinyASR uses its native defaults, with hints and retry disabled.
 To tune a deployment, replace the options object. For example, a CPU container
 can use the following settings.
 
@@ -134,6 +137,14 @@ RECOGNITION__ENGINE=faster-whisper
 RECOGNITION__ENGINE_OPTIONS='{"model":"small","language":"ru","device":"cpu","compute_type":"int8","beam_size":5}'
 ```
 
+| Field | Required | Default | Purpose |
+|---|---|---|---|
+| `model` | Yes | — | Model name, Hugging Face model ID or local CTranslate2 directory |
+| `language` | No | Auto-detect | Language code such as `ru` |
+| `device` | No | `auto` | Run on `cpu`, `cuda` or the automatically selected device |
+| `compute_type` | No | `default` | Inference precision, such as `int8` on CPU or `float16` on a supported GPU |
+| `beam_size` | No | `5` | Search width used for transcription |
+
 **Run locally**
 
 ```bash
@@ -169,6 +180,10 @@ RECOGNITION__ENGINE=vosk
 RECOGNITION__ENGINE_OPTIONS='{"model_path":"./models/vosk-model-small-ru-0.22"}'
 ```
 
+| Field | Required | Default | Purpose |
+|---|---|---|---|
+| `model_path` | Yes | — | Directory containing the unpacked Vosk model for the target language |
+
 **Run locally**
 
 ```bash
@@ -198,6 +213,13 @@ whisper.cpp model on first use. You can also use a local model file.
 RECOGNITION__ENGINE=pywhispercpp
 RECOGNITION__ENGINE_OPTIONS='{"model":"small","language":"ru"}'
 ```
+
+| Field | Required | Default | Purpose |
+|---|---|---|---|
+| `model` | Yes | — | Model name or path to a local whisper.cpp model file |
+| `language` | No | Auto-detect | Language code such as `ru` |
+| `models_dir` | No | Platform data directory | Directory for cached downloads, typically `~/.local/share/pywhispercpp/models` on Linux |
+| `params_sampling_strategy` | No | `0` | Use `0` for greedy decoding or `1` for beam search |
 
 **Run locally**
 
