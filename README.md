@@ -6,10 +6,20 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Deploy to DigitalOcean](https://img.shields.io/badge/Deploy-DigitalOcean-0080FF?logo=digitalocean)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/dokzlo13/blya_bot/tree/master/)
 
-A Telegram bot that counts Russian swear words in voice notes and round video messages.
-Send a note to get a breakdown by word, the total count and the percentage of words
-that matched. Reply to the original note with `/t` for the transcript with matches
+> **Blya** (бля) — Russian expletive meaning “shit” (figuratively). Pronounced
+> like “bla”, but with a softer “L”. It's what you might say if your car won't
+> start in the morning and you're going to be late for work.
+> [Urban Dictionary](https://www.urbandictionary.com/define.php?term=blya)
+
+This started as a joke. I wanted to settle one very important question in our
+Telegram chat. **Who swears the most?**
+
+Send a voice note or a round video message and the bot will tell you which
+swear words you used, how many times, and what percentage of the message they
+made up. Reply to the note with `/t` to see the full transcript with the evidence
 highlighted.
+
+And yes, “бля” counts even if you only use it as punctuation.
 
 Speech recognition runs locally. The bot uses Telegram long polling to receive
 messages, download media and send replies.
